@@ -55,7 +55,13 @@ public abstract class PerArmSegmenter<T extends GenomePosition>
         if(totalCount < uniformPenaltyThreshold)
         {
             double[] allRatios = new double[totalCount];
-            for(ChrArm chrArm : mDataByArm.keySet())
+            // Sort keys before concatenation: HashMap iteration order depends on ChrArm's
+            // hashCode, which (via the HumanChromosome enum's default Object.hashCode())
+            // is the JVM identity hash -- not guaranteed stable across separate JVM process
+            // launches. Without this sort, the arm-concatenation order (and therefore the
+            // windowed-median-based penalty computed over it) can vary between otherwise
+            // identical runs, non-deterministically flipping near-boundary segmentation calls.
+            for(ChrArm chrArm : mDataByArm.keySet().stream().sorted().toList())
             {
                 DataForSegmentation data = mDataByArm.get(chrArm);
                 System.arraycopy(data.valuesForSegmentation(), 0, allRatios, position, data.count());
